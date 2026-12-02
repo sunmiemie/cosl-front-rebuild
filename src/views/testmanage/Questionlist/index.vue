@@ -331,7 +331,7 @@ const handleOperate = () => {
     } else {
       checkTempReportDataApi({ id: currentReportId.value }).then((res) => {
         reportJson.value = JSON.parse(JSON.stringify(res.data))
-        questionList.value.forEach((item) => {
+        questionList.value.slice().forEach((item) => {
           if (item["continue"] === true) {
             delete item["continue"]
             questionDevPass(item)
