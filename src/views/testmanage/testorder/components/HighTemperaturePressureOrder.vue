@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, defineExpose, onMounted, reactive, ref, watch } from "vue"
 import { useRoute } from "vue-router"
+import dayjs from "dayjs"
 import {
   ElMessage,
   ElMessageBox,
@@ -80,11 +81,9 @@ const validateTargetTemperature = (_rule: unknown, value: unknown, callback: (er
   callback()
 }
 
-const todayText = () => new Date().toISOString().split("T")[0]
+const todayText = () => dayjs().format("YYYY-MM-DD")
 const pad = (value: number) => String(value).padStart(3, "0")
 const randomSeq = () => pad(Math.floor(Math.random() * 1000))
-const generateTableNo = () => `HTP-${todayText().replaceAll("-", "")}-${randomSeq()}`
-const generateTaskNumber = () => `HTP-TASK-${todayText().replaceAll("-", "")}-${randomSeq()}`
 const highTempPressureModelKeywords = ["高温高压井", "高温高压", "高压井"]
 
 const firstText = (...values: unknown[]) => {
@@ -239,7 +238,7 @@ const publishSignatureSource = ref<"saved" | "local" | "">("")
 const publishSignatureObjectUrl = ref("")
 const publishSignaturePreviewDataUrl = ref("")
 const signaturePreviewVisible = ref(false)
-const publishConfirmDate = ref(new Date().toISOString().split("T")[0])
+const publishConfirmDate = ref("")
 const sanxinApplicantItems = [
   "被测产品外形尺寸：①250容器：直径>240mm、长度>9m、总重量>4吨；②480容器：直径>420mm、长度>15m、总重量>4吨",
   "①定型被测产品，试压条件是否超出设计指标范围内；②未定型被测产品，经过安全系数计算，理论上会发生变形、泄露甚至是爆裂",
@@ -295,7 +294,7 @@ const resetPublishDialog = () => {
   publishSignaturePreviewDataUrl.value = ""
   signaturePreviewVisible.value = false
   publishOrder.value = null
-  publishConfirmDate.value = new Date().toISOString().split("T")[0]
+  publishConfirmDate.value = ""
   sanxinTesterAnswers[0] = null
   sanxinTesterAnswers[1] = null
 }
@@ -435,15 +434,17 @@ const loadHighTempPressureDeviceOptions = async () => {
 }
 
 const showCreateDialog = () => {
+  const today = todayText()
+  const dateKey = today.replaceAll("-", "")
   Object.assign(createForm, {
-    table_no: generateTableNo(),
+    table_no: `HTP-${dateKey}-${randomSeq()}`,
     test_platform: "高温高压井测试台",
-    test_date: todayText(),
-    application_date: todayText(),
+    test_date: today,
+    application_date: today,
     use_device: "",
     device_name: "",
     device_number: "N/A",
-    task_number: generateTaskNumber(),
+    task_number: `HTP-TASK-${dateKey}-${randomSeq()}`,
     applicant_phone: "",
     test_application_unit: "",
     test_application_unit_manager: "",
@@ -557,6 +558,7 @@ const showPublishDialog = async (row: HighTempPressureOrderListItem) => {
     if (res.code === 0) {
       publishOrder.value = res.data
       await loadStoredSignatureForPublish()
+      publishConfirmDate.value = todayText()
       publishDialogVisible.value = true
     } else {
       ElMessage.error(res.msg || "获取工单信息失败")
